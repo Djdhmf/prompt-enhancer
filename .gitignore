@@ -1,0 +1,3 @@
+.claude-plugin/types/
+hooks/register.js
+tests/enhance.test.js

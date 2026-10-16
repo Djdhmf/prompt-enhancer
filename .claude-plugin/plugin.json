@@ -1,0 +1,6 @@
+{
+  "name": "prompt-enhancer",
+  "version": "0.4.0",
+  "description": "An animated pixel librarian-Clawd above the prompt that rewrites your draft into a clearer one using the project's CLAUDE.md, skills and tools, for you to review and send.",
+  "author": { "name": "David" }
+}
