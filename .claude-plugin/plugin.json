@@ -1,6 +1,10 @@
 {
   "name": "prompt-enhancer",
-  "version": "0.4.0",
-  "description": "An animated pixel librarian-Clawd above the prompt that rewrites your draft into a clearer one using the project's CLAUDE.md, skills and tools, for you to review and send.",
-  "author": { "name": "David" }
+  "version": "0.5.0",
+  "description": "Click the pixel librarian crab and your rough draft becomes a clear prompt, using your CLAUDE.md, skills and tools. Never sends it.",
+  "author": { "name": "David" },
+  "homepage": "https://github.com/Djdhmf/prompt-enhancer",
+  "repository": "https://github.com/Djdhmf/prompt-enhancer",
+  "license": "MIT",
+  "keywords": ["prompt", "prompt-engineering", "claude-code", "mod", "productivity"]
 }
