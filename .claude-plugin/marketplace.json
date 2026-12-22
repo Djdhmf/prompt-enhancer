@@ -1,6 +1,6 @@
 {
   "name": "prompt-enhancer",
-  "description": "A pixel librarian crab that rewrites your Claude Code draft into a clearer prompt.",
+  "description": "A pixel librarian crab that rewrites your rough Claude Code draft into a clear prompt. Never sends it.",
   "owner": { "name": "David" },
   "plugins": [{ "name": "prompt-enhancer", "source": "./" }]
 }

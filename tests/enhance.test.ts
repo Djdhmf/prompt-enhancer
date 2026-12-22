@@ -15,6 +15,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 10,
     bodyColumns: 120,
@@ -43,6 +44,7 @@ function world(
   const filled: string[] = []
   const entered: string[] = []
   const asked: string[] = []
+  const models: string[] = []
   const toasts: string[] = []
   const box = { text: draft }
   // Set by a test to stand for the person typing while the model runs.
@@ -67,8 +69,10 @@ function world(
   on('fs.read', ($, e) => {
     // The engine resolves a path on its own platform before reading it (a
     // POSIX path gains a drive on Windows): match on the path's own spelling.
+    // A Windows path read on a POSIX host arrives prefixed with the cwd, so
+    // match on how the path ends.
     const spelling = (path: string) => path.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
-    const key = Object.keys(project.memory).find(k => spelling(k) === spelling(e.path))
+    const key = Object.keys(project.memory).find(k => spelling(e.path).endsWith(spelling(k)))
     const body = key === undefined ? undefined : project.memory[key]
 
     return body === undefined ? { deny: 'no such file' } : { value: body }
@@ -84,7 +88,8 @@ function world(
   })
   on('prompt.read', () => ({ value: { text: box.text, cursor: box.text.length } }))
   on('model.complete', async ($, e) => {
-    asked.push(e.prompt)
+    asked.push(e.prompt as string)
+    models.push(e.model)
     if (gate) await gate
     if (during.typed !== undefined) box.text = during.typed
     const usage = {
@@ -112,7 +117,7 @@ function world(
     return { text: e.text }
   })
 
-  return { filled, entered, asked, toasts, box, during }
+  return { filled, entered, asked, models, toasts, box, during }
 }
 
 async function pressEnhance($: Engine, surface: (typeof SURFACES)[number]) {
@@ -459,4 +464,94 @@ test('a marker the model invents, or repeats, is dropped', async ($, on) => {
   await pressEnhance($, 'terminal')
 
   expect(w.filled).toEqual(['Fix the bug in [Image #1] and again .'])
+})
+
+const command = ($: Engine, args: string) =>
+  $.command.run({
+    command: 'enhance',
+    args,
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: false, columns: 80 },
+  })
+
+// Redraws until `done`, for work a command starts and does not wait for.
+async function settle($: Engine, done: () => boolean) {
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  for (let i = 0; i < 100 && !done(); i++) await ui.redraw()
+  await ui.unmount()
+}
+
+test('the rewrite is asked of Sonnet 5.6', async ($, on) => {
+  const w = world(on, 'fix the test', ENHANCED)
+
+  await pressEnhance($, 'terminal')
+
+  expect(w.models).toEqual(['claude-sonnet-5-6'])
+})
+
+test('Undo puts the original draft back, and then leaves', async ($, on) => {
+  const w = world(on, 'fix the test', ENHANCED)
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ key: 'undo' })).toBeUndefined()
+  await ui.press({ key: 'enhance' })
+  for (let i = 0; i < 100 && !(await ui.find({ key: 'undo' })); i++) await ui.redraw()
+  await ui.press({ key: 'undo' })
+  for (let i = 0; i < 100 && (await ui.find({ key: 'undo' })); i++) await ui.redraw()
+  expect(await ui.find({ key: 'undo' })).toBeUndefined()
+  await ui.unmount()
+
+  expect(w.box.text).toBe('fix the test')
+})
+
+test('/enhance with text rewrites that text into the box', async ($, on) => {
+  const w = world(on, '', ENHANCED)
+
+  await command($, 'fix the test')
+  await settle($, () => w.filled.length > 0)
+
+  expect(w.asked[0]).toContain('<prompt>\nfix the test\n</prompt>')
+  expect(w.box.text).toBe(ENHANCED)
+  expect(w.entered).toEqual([])
+})
+
+test('/enhance undo restores the draft from before the rewrite', async ($, on) => {
+  const w = world(on, 'fix the test', ENHANCED)
+
+  await pressEnhance($, 'terminal')
+  await settle($, () => w.filled.length > 0)
+  w.box.text = ''
+  await command($, 'undo')
+  await settle($, () => w.filled.length > 1)
+
+  expect(w.box.text).toBe('fix the test')
+})
+
+for (const draft of ['/review the auth module', '!git status', '# always use pnpm']) {
+  test(`a command line (${draft}) is never rewritten`, async ($, on) => {
+    const w = world(on, draft, ENHANCED)
+
+    await pressEnhance($, 'terminal')
+
+    expect(w.asked).toEqual([])
+    expect(w.box.text).toBe(draft)
+  })
+}
+
+test('code blocks and inline code are never shown to be rewritten', async ($, on) => {
+  const draft = 'why does `a  ??= b` fail\n```\nTypeError: x  \n  at y\n```'
+  const w = world(on, draft, 'Explain why ⟦T1⟧ fails with:\n⟦T2⟧')
+
+  await pressEnhance($, 'terminal')
+
+  expect(w.asked[0]).not.toContain('TypeError')
+  expect(w.filled).toEqual(['Explain why `a  ??= b` fails with:\n```\nTypeError: x  \n  at y\n```'])
+})
+
+test('KEEP with a full stop still counts as KEEP', async ($, on) => {
+  const w = world(on, 'yes', 'KEEP.')
+
+  await pressEnhance($, 'terminal')
+
+  expect(w.filled).toEqual([])
 })
