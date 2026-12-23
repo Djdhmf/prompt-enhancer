@@ -4,6 +4,10 @@
 
 <p align="center">Click the crab. Your rough draft becomes a clear prompt. Nothing is sent until you press Enter.</p>
 
+<p align="center"><img src="docs/demo.gif" alt="A draft that says fix the login bug is rewritten into a clear prompt after a click on the crab, then restored with Undo" width="800"></p>
+
+<p align="center"><sub>Recorded from a real terminal session. The mouse pointer is drawn in.</sub></p>
+
 <p align="center">
 <a href="https://github.com/Djdhmf/prompt-enhancer/actions/workflows/test.yml"><img src="https://github.com/Djdhmf/prompt-enhancer/actions/workflows/test.yml/badge.svg" alt="tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
@@ -24,6 +28,8 @@ Answer `y` to add the marketplace, then pick a scope. From a shell:
 ```
 claude plugin install prompt-enhancer --marketplace Djdhmf/prompt-enhancer
 ```
+
+**About the install warning.** Claude Code may say "A hook may approve or rewrite every tool call before you're asked". In 2.1.356, an empty test mod gets the same warning. This mod registers no tool hooks: it hooks only session start, the `/enhance` command, prompt submit and its own button. Check for yourself in [`hooks/register.ts`](hooks/register.ts).
 
 Needs a Claude Code version with mod support (tested on 2.1.356) and access to Claude Sonnet 5.6.
 
